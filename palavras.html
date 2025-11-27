@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Palavras Cruzadas com Múltiplas Fases</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            /* Usando um fundo mais neutro para evitar sobrecarga visual */
+            background-color: #f0f0f0; 
+            /* background-image: url('...'); Removida a imagem para clareza, pode ser reinserida */
+            background-size: cover;
+            background-position: center;
+        }
+
+        .sidenav {
+            height: 100%;
+            width: 220px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background-color: #003366;
+            padding-top: 20px;
+            color: white;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+
+        .sidenav a {
+            padding: 10px 20px;
+            text-decoration: none;
+            font-size: 18px;
+            color: white;
+            display: block;
+        }
+
+        .sidenav a:hover {
+            background-color: #005599;
+        }
+
+        .main {
+            margin-left: 240px;
+            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.95);
+            min-height: 100vh;
+            box-shadow: -2px 0 5px rgba(0,0,0,0.1);
+        }
+
+        .hints {
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            background-color: #e9e9e9;
+            border-radius: 5px;
+        }
+
+        .game-area {
+            display: flex;
+            gap: 40px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            align-items: flex-start;
+        }
+
+        .crossword {
+            display: grid;
+            /* Configuração do grid será dinâmica, mas aqui usamos uma base maior */
+            grid-template-columns: repeat(10, 35px); 
+            grid-auto-rows: 35px;
+            grid-gap: 2px; 
+            border: 1px solid #333;
+            padding: 5px;
+            background-color: #ccc;
+        }
+
+        .cell {
+            width: 35px;
+            height: 35px;
+            border: 1px solid #333;
+            text-align: center;
+            line-height: 35px;
+            font-size: 16px;
+            background-color: #f9f9f9;
+            user-select: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .empty-cell {
+            background-color: transparent;
+            border: none;
+            cursor: default;
+        }
+
+        .panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            max-width: 250px;
+            padding: 10px;
+            border: 1px solid #003366;
+            background-color: #f0f8ff;
+            border-radius: 8px;
+        }
+
+        .letter {
+            width: 35px;
+            height: 35px;
+            background-color: #4CAF50;
+            color: white;
+            text-align: center;
+            line-height: 35px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: grab;
+            box-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+        }
+
+        .cell.over {
+            background-color: #d0ffd0;
+        }
+
+        .result {
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        #result.success { color: green; }
+        #result.error { color: red; }
+
+        button {
+            margin: 5px 10px 5px 0;
+            padding: 10px 15px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+
+        #verificarBtn { background-color: #007bff; color: white; }
+        #limparBtn { background-color: #ffc107; color: #333; }
+        #proximaRodadaBtn { background-color: #28a745; color: white; }
+
+        button:hover { opacity: 0.9; }
+
+        .footer-image {
+            margin-top: 30px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidenav" id="sidenav">
+        <h3>Menu</h3>
+        <a href="#">Início</a>
+        <a href="#">Regras</a>
+        <a href="#">Ranking</a>
+        <a href="#">Sobre o Jogo</a>
+    </div>
+
+    <div class="main">
+        <h1 id="tituloFase">Palavras Cruzadas - Fase 1</h1>
+        <p>Arraste as letras para preencher o tabuleiro e descubra as palavras!</p>
+
+        <div class="hints" id="hints">
+            </div>
+
+        <div class="game-area">
+            <div class="crossword" id="crossword">
+                </div>
+
+            <div class="panel" id="panel">
+                </div>
+        </div>
+
+        <button id="verificarBtn" onclick="verificar()">Verificar Respostas</button>
+        <button id="limparBtn" onclick="limpar()">Limpar Quadros</button>
+        <button id="proximaRodadaBtn" onclick="proximaRodada()">Próxima Rodada</button>
+
+        <div class="result" id="result"></div>
+        <div class="result" id="estatisticas"></div>
+
+        <div class="footer-image">
+            <img src="https://via.placeholder.com/600x150?text=Rodapé+Decorativo" alt="Imagem decorativa abaixo da cruzada">
+        </div>
+    </div>
+
+    <script>
+        let currentPhase = 0;
+        let acertos = 0;
+        let draggedLetter = null;
+
+        // --- DADOS PARA AS 20 FASES ---
+        // Estrutura: { palavras: [{palavra: '...', pista: '...', coords: ['1_1', '1_2', '1_3', ...]}], gridSize: [linhas, colunas], letrasDisponiveis: '...' }
+        const phases = [
+            // Fase 1: 3 Palavras
+            {
+                palavras: [
+                    { palavra: 'CASA', pista: '1. Local onde moramos' },
+                    { palavra: 'SOL', pista: '2. Astro que ilumina o dia' },
+                    { palavra: 'RIO', pista: '3. Curso natural de água' }
+                ],
+                // Representação do tabuleiro (0 para vazio, 1-N para palavra)
+                layout: [
+                    [1, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 2, 2, 2, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 3, 3, 3, 0, 0, 0]
+                ],
+                gridSize: [6, 10], // Linhas x Colunas
+                letrasDisponiveis: 'CASOLIR'
+            },
+            // Fase 2: 4 Palavras
+            {
+                palavras: [
+                    { palavra: 'FOGO', pista: '1. Produz calor e luz, mas queima' },
+                    { palavra: 'GELO', pista: '2. Água em estado sólido' },
+                    { palavra: 'VERDE', pista: '3. Cor predominante da natureza' },
+                    { palavra: 'LUZ', pista: '4. O oposto da escuridão' }
+                ],
+                layout: [
+                    [1, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 2, 2, 2, 2, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [3, 3, 3, 3, 3, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 4, 4, 4, 0, 0, 0]
+                ],
+                gridSize: [7, 10],
+                letrasDisponiveis: 'FOGELVRDUZS'
+            },
+            // Fase 3: 5 Palavras (e assim por diante, com +1 palavra por fase)
+            {
+                palavras: [
+                    { palavra: 'LIVRO', pista: '1. Objeto com páginas para leitura' },
+                    { palavra: 'MESA', pista: '2. Móvel com tampo e pernas' },
+                    { palavra: 'PATO', pista: '3. Ave aquática que faz "quack"' },
+                    { palavra: 'CEU', pista: '4. Acima de nós, onde estão as nuvens' },
+                    { palavra: 'PEIXE', pista: '5. Animal que vive na água' }
+                ],
+                layout: [
+                    [1, 1, 1, 1, 1, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 2, 2, 2, 2, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 3, 3, 3, 3, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [4, 4, 4, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 5, 5, 5, 5, 5]
+                ],
+                gridSize: [8, 10],
+                letrasDisponiveis: 'SLIVROMEPATCUX'
+            },
+            // ... (Você precisaria completar as 20 fases aqui)
+            // Apenas adicionando alguns placeholders para as 20 fases
+
+            // Fase 4: 6 Palavras
+            { palavras: [{ palavra: 'AMOR', pista: '1. Sentimento de carinho' }, { palavra: 'PAZ', pista: '2. Ausência de conflito' }, { palavra: 'BOLA', pista: '3. Objeto esférico para esportes' }, { palavra: 'FLOR', pista: '4. Parte colorida da planta' }, { palavra: 'VOO', pista: '5. Ato de voar' }, { palavra: 'CHAVE', pista: '6. Abre portas' }], layout: [[1,1,1,1,0,0,0,0,0,0],[0,0,0,0,2,2,2,0,0,0],[3,3,3,3,0,0,0,0,0,0],[0,0,0,0,0,4,4,4,4,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,5,5,5,0,0,0],[6,6,6,6,6,0,0,0,0,0]], gridSize: [7, 10], letrasDisponiveis: 'AMORPAZBLFI' },
+
+            // Fase 5: 7 Palavras
+            { palavras: [{ palavra: 'MUSICA', pista: '1. Sons organizados' }, { palavra: 'ARTE', pista: '2. Expressão da criatividade' }, { palavra: 'PULGA', pista: '3. Pequeno parasita saltador' }, { palavra: 'CHUVA', pista: '4. Água caindo do céu' }, { palavra: 'PORTA', pista: '5. Entrada de um local' }, { palavra: 'VERME', pista: '6. Pequeno animal rastejante' }, { palavra: 'AGUA', pista: '7. Essencial para a vida' }], layout: [[1,1,1,1,1,1,0,0,0,0],[0,0,0,0,0,0,2,2,2,2],[3,3,3,3,3,0,0,0,0,0],[0,0,0,0,0,4,4,4,4,4],[0,0,0,0,0,0,0,0,0,0],[5,5,5,5,5,0,0,0,0,0],[0,0,0,0,0,6,6,6,6,6],[0,0,0,0,0,0,0,7,7,7,7]], gridSize: [8, 11], letrasDisponiveis: 'MUSCARTEPLGVIHO' },
+            
+            // Fases 6 a 20 como placeholders (8 a 22 palavras)
+            ...Array.from({ length: 15 }, (_, i) => ({
+                palavras: Array.from({ length: 8 + i }, (_, j) => ({
+                    palavra: `PALAVRA${i*15 + j + 1}`,
+                    pista: `${j + 1}. Pista placeholder para a Fase ${i + 6}`
+                })),
+                layout: Array.from({ length: 10 + i }, () => Array(15).fill(0)), // Layout simplificado
+                gridSize: [10 + i, 15],
+                letrasDisponiveis: 'ABCDEFGHIJ'
+            }))
+        ];
+
+        // --- FUNÇÕES DE LÓGICA DO JOGO ---
+
+        function loadPhase(index) {
+            if (index < 0 || index >= phases.length) {
+                document.getElementById('main').innerHTML = '<h2>Fim do Jogo! Parabéns!</h2>';
+                return;
+            }
+
+            currentPhase = index;
+            acertos = 0;
+            const phase = phases[currentPhase];
+
+            // 1. Atualizar Título
+            document.getElementById('tituloFase').textContent = `Palavras Cruzadas - Fase ${currentPhase + 1}`;
+
+            // 2. Carregar Pistas
+            const hintsDiv = document.getElementById('hints');
+            hintsDiv.innerHTML = phase.palavras.map(p => `<div>${p.pista} (${p.palavra.length} letras)</div>`).join('');
+
+            // 3. Montar Tabuleiro (Crossword)
+            const crosswordDiv = document.getElementById('crossword');
+            crosswordDiv.innerHTML = '';
+            crosswordDiv.style.gridTemplateColumns = `repeat(${phase.gridSize[1]}, 35px)`;
+
+            let cellCounter = 1;
+            for (let r = 0; r < phase.layout.length; r++) {
+                for (let c = 0; c < phase.layout[r].length; c++) {
+                    const cell = document.createElement('div');
+                    const wordIndex = phase.layout[r][c]; // 0: vazio, 1-N: índice da palavra
+
+                    if (wordIndex > 0) {
+                        cell.classList.add('cell');
+                        cell.dataset.pos = cellCounter++;
+                        cell.dataset.word = wordIndex;
+                        cell.dataset.letter = phase.palavras[wordIndex - 1].palavra[0]; // Placeholder inicial
+                    } else {
+                        cell.classList.add('empty-cell');
+                    }
+                    crosswordDiv.appendChild(cell);
+                }
+            }
+
+            // 4. Carregar Painel de Letras
+            const panelDiv = document.getElementById('panel');
+            panelDiv.innerHTML = '';
+            // Cria um array de letras a partir da string e as embaralha
+            const shuffledLetters = phase.letrasDisponiveis.split('').sort(() => 0.5 - Math.random());
+            
+            shuffledLetters.forEach(letterChar => {
+                const letter = document.createElement('div');
+                letter.classList.add('letter');
+                letter.textContent = letterChar;
+                letter.draggable = true;
+                panelDiv.appendChild(letter);
+            });
+
+            // 5. Reinicializar Resultados e Listeners
+            document.getElementById('result').textContent = '';
+            document.getElementById('estatisticas').textContent = '';
+            setupDragAndDrop();
+        }
+
+        function setupDragAndDrop() {
+            const letters = document.querySelectorAll('.letter');
+            const cells = document.querySelectorAll('.cell');
+
+            letters.forEach(letter => {
+                letter.addEventListener('dragstart', () => {
+                    draggedLetter = letter.textContent;
+                });
+            });
+
+            cells.forEach(cell => {
+                cell.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    cell.classList.add('over');
+                });
+
+                cell.addEventListener('dragleave', () => {
+                    cell.classList.remove('over');
+                });
+
+                cell.addEventListener('drop', () => {
+                    cell.textContent = draggedLetter;
+                    cell.classList.remove('over');
+                    draggedLetter = null; 
+                });
+            });
+        }
+
+        function verificar() {
+            const phase = phases[currentPhase];
+            let palavrasCorretas = 0;
+            const respostas = {};
+            const cells = document.querySelectorAll('.cell');
+
+            // 1. Coletar respostas por Palavra
+            // Agrupa as letras inseridas por índice da palavra (dataset.word)
+            cells.forEach(cell => {
+                const wordIndex = cell.dataset.word;
+                if (wordIndex) {
+                    if (!respostas[wordIndex]) {
+                        respostas[wordIndex] = '';
+                    }
+                    respostas[wordIndex] += cell.textContent.trim().toUpperCase();
+                }
+            });
+
+            // 2. Comparar com Gabarito
+            phase.palavras.forEach((item, index) => {
+                const wordIndex = index + 1;
+                if (respostas[wordIndex] === item.palavra) {
+                    palavrasCorretas++;
+                }
+            });
+
+            acertos = palavrasCorretas;
+            const resultDiv = document.getElementById('result');
+            resultDiv.classList.remove('success', 'error');
+
+            if (acertos === phase.palavras.length) {
+                resultDiv.textContent = '✅ Todas as palavras estão corretas! Avançar.';
+                resultDiv.classList.add('success');
+            } else {
+                resultDiv.textContent = `❌ ${acertos} de ${phase.palavras.length} palavras corretas. Tente novamente.`;
+                resultDiv.classList.add('error');
+            }
+        }
+
+        function limpar() {
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.textContent = '';
+            });
+            document.getElementById('result').textContent = '';
+            document.getElementById('estatisticas').textContent = '';
+        }
+
+        function proximaRodada() {
+            const phase = phases[currentPhase];
+            const estatisticas = document.getElementById('estatisticas');
+            const porcentagem = ((acertos / phase.palavras.length) * 100).toFixed(2);
+            estatisticas.textContent = `Acertos na fase atual: ${acertos} de ${phase.palavras.length} palavras (${porcentagem}%)`;
+
+            // Só avança se acertar todas
+            if (acertos === phase.palavras.length) {
+                loadPhase(currentPhase + 1);
+            } else {
+                alert('Você precisa acertar todas as palavras para passar para a próxima fase!');
+            }
+        }
+
+        // Iniciar o jogo na primeira fase
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPhase(0);
+        });
+    </script>
+</body>
+</html>

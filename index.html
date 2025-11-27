@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Página de Cruzadas</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background-color: #f0f0f0;
+    }
+
+    h1 {
+      color: #333;
+    }
+
+    .container {
+      margin-top: 50px;
+    }
+
+    .link-img {
+      display: inline-block;
+      margin: 20px;
+      text-decoration: none;
+      color: #000;
+    }
+
+    .link-img img {
+      width: 200px;
+      height: auto;
+      border: 3px solid #333;
+      border-radius: 10px;
+      transition: transform 0.3s, border-color 0.3s;
+    }
+
+    .link-img img:hover {
+      transform: scale(1.1);
+      border-color: #007BFF;
+    }
+
+    .caption {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Escolha sua Cruzada</h1>
+  <div class="container">
+    <!-- Link para Cruzada com Palavras -->
+    <a href="palavras.html" class="link-img">
+      <img src="C:\Users\arrob\Desktop\vitoria\Jogo cruzada\Palavras.jpg" alt="Cruzada com Palavras">
+      <div class="caption">Cruzada com Palavras</div>
+    </a>
+
+    <!-- Link para Cruzada Matemática -->
+    <a href="matematica.html" class="link-img">
+      <img src="C:\Users\arrob\Desktop\vitoria\Jogo cruzada\Matemática.jpg" alt="Cruzada Matemática">
+      <div class="caption">Cruzada Matemática</div>
+    </a>
+  </div>
+
+  <script>
+    // Exemplo de interação com JavaScript
+    document.querySelectorAll('.link-img').forEach(link => {
+      link.addEventListener('click', () => {
+        alert("Você está entrando na " + link.querySelector('.caption').innerText);
+      });
+    });
+  </script>
+</body>
+</html>

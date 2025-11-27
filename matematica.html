@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Termos Cruzados Matemáticos</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+        }
+
+        /* Estilos do Menu Lateral (sidenav) */
+        .sidenav {
+            height: 100%;
+            width: 240px; /* Largura um pouco maior */
+            position: fixed;
+            top: 0;
+            left: 0;
+            background-color: #3f51b5; /* Azul mais vibrante (Material Design Primary) */
+            padding-top: 20px;
+            color: white;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+
+        .sidenav h3 {
+            padding: 0 20px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 15px;
+        }
+
+        .sidenav a {
+            padding: 12px 20px;
+            text-decoration: none;
+            font-size: 16px;
+            color: white;
+            display: block;
+            transition: background-color 0.3s;
+        }
+
+        .sidenav a:hover {
+            background-color: #303f9f;
+        }
+
+        /* Estilos da Área Principal (main) */
+        .main {
+            margin-left: 260px;
+            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.95);
+            min-height: 100vh;
+            box-shadow: -2px 0 5px rgba(0,0,0,0.1);
+        }
+
+        /* Estilos das Dicas (hints) - Agora são as Operações */
+        .hints {
+            font-weight: bold;
+            margin-bottom: 25px;
+            padding: 15px;
+            border: 2px solid #5c6bc0; /* Borda da cor do tema */
+            background-color: #e8eaf6; /* Fundo suave */
+            border-radius: 8px;
+            line-height: 1.6;
+        }
+
+        /* Estilos da Área do Jogo */
+        .game-area {
+            display: flex;
+            gap: 40px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            align-items: flex-start;
+        }
+
+        /* Estilos do Tabuleiro (crossword) */
+        .crossword {
+            display: grid;
+            grid-template-columns: repeat(10, 40px); /* Tamanho maior para números */
+            grid-auto-rows: 40px;
+            grid-gap: 3px; /* Espaçamento maior */
+            border: 3px solid #3f51b5;
+            padding: 5px;
+            background-color: #cfd8dc; /* Cinza claro */
+            border-radius: 5px;
+        }
+
+        /* Estilos da Célula (cell) */
+        .cell {
+            width: 40px;
+            height: 40px;
+            border: 1px solid #7986cb;
+            text-align: center;
+            line-height: 40px;
+            font-size: 18px;
+            background-color: #ffffff;
+            user-select: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        .empty-cell {
+            background-color: transparent;
+            border: none;
+            cursor: default;
+        }
+
+        /* Estilos do Painel de Dígitos */
+        .panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px; /* Espaçamento entre os dígitos */
+            max-width: 280px;
+            padding: 15px;
+            border: 1px solid #3f51b5;
+            background-color: #ffffff;
+            border-radius: 8px;
+        }
+
+        /* Estilos do Dígito (letra) */
+        .digit {
+            width: 40px;
+            height: 40px;
+            background-color: #4CAF50;
+            color: white;
+            text-align: center;
+            line-height: 40px;
+            font-size: 20px;
+            border-radius: 50%; /* Circular para dígitos */
+            cursor: grab;
+            box-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+            transition: transform 0.1s;
+        }
+
+        .digit:active {
+            transform: scale(0.95);
+        }
+
+        .cell.over {
+            background-color: #c5cae9; /* Cor de destaque ao arrastar */
+        }
+
+        /* Estilos dos Botões */
+        button {
+            margin: 5px 10px 5px 0;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            transition: background-color 0.3s, opacity 0.3s;
+            font-weight: bold;
+        }
+
+        #verificarBtn { background-color: #f44336; color: white; } /* Vermelho para verificar */
+        #limparBtn { background-color: #ffeb3b; color: #333; } /* Amarelo para limpar */
+        #proximaRodadaBtn { background-color: #4CAF50; color: white; } /* Verde para avançar */
+
+        button:hover { opacity: 0.9; }
+
+        /* Estilos dos Resultados */
+        .result {
+            margin-top: 15px;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        #result.success { color: #4CAF50; }
+        #result.error { color: #f44336; }
+
+    </style>
+</head>
+<body>
+
+    <div class="sidenav" id="sidenav">
+        <h3>Termos Cruzados Mat. 🧠</h3>
+        <a href="#">Início</a>
+        <a href="#">Regras e Pontuação</a>
+        <a href="#">Tabela de Fases</a>
+        <a href="#">Sobre o Jogo</a>
+    </div>
+
+    <div class="main">
+        <h1 id="tituloFase">Termos Cruzados - Fase 1</h1>
+        <p>Arraste os **dígitos** para preencher o tabuleiro e resolva as operações!</p>
+
+        <div class="hints" id="hints">
+            </div>
+
+        <div class="game-area">
+            <div class="crossword" id="crossword">
+                </div>
+
+            <div class="panel" id="panel">
+                </div>
+        </div>
+
+        <button id="verificarBtn" onclick="verificar()">Verificar Respostas</button>
+        <button id="limparBtn" onclick="limpar()">Limpar Quadros</button>
+        <button id="proximaRodadaBtn" onclick="proximaRodada()">Próxima Fase</button>
+
+        <div class="result" id="result"></div>
+        <div class="result" id="estatisticas"></div>
+
+        <div class="footer-image">
+            <img src="https://via.placeholder.com/600x100?text=Resolva+o+Puzzle+Matemático!" alt="Imagem decorativa no rodapé">
+        </div>
+    </div>
+
+    <script>
+        let currentPhase = 0;
+        let acertos = 0;
+        let draggedDigit = null;
+
+        // --- DADOS PARA AS 20 FASES DE MATEMÁTICA ---
+        // Estrutura: { operacoes: [{op: '10 + 5', resultado: '15'}, ...], layout: [[]], gridSize: [linhas, colunas], digitosDisponiveis: '...' }
+        // Nota: O resultado deve ser uma STRING para formar o 'palavra' no tabuleiro. Use '.' para decimal.
+        const phases = [
+            // Fase 1: Soma e Subtração Simples
+            {
+                operacoes: [
+                    { op: '1. 10 + 5', resultado: '15' },
+                    { op: '2. 20 - 7', resultado: '13' },
+                    { op: '3. 8 + 4', resultado: '12' }
+                ],
+                // 0: vazio, 1-N: índice da operação
+                layout: [
+                    [1, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 2, 2, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [3, 3, 0, 0, 0, 0, 0, 0, 0, 0]
+                ],
+                gridSize: [5, 10], // Linhas x Colunas
+                digitosDisponiveis: '123578' // Dígitos usados nas respostas (15, 13, 12)
+            },
+            // Fase 2: Soma e Multiplicação
+            {
+                operacoes: [
+                    { op: '1. 7 * 3', resultado: '21' },
+                    { op: '2. 12 + 19', resultado: '31' },
+                    { op: '3. 4 * 6', resultado: '24' },
+                    { op: '4. 100 + 10', resultado: '110' }
+                ],
+                layout: [
+                    [1, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [2, 2, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 3, 3, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [4, 4, 4, 0, 0, 0, 0, 0, 0, 0]
+                ],
+                gridSize: [6, 10],
+                digitosDisponiveis: '012347' // Dígitos usados nas respostas (21, 31, 24, 110)
+            },
+            // Fase 3: Multiplicação e Divisão (resultados inteiros)
+            {
+                operacoes: [
+                    { op: '1. 9 * 9', resultado: '81' },
+                    { op: '2. 50 / 5', resultado: '10' },
+                    { op: '3. 11 * 11', resultado: '121' },
+                    { op: '4. 49 / 7', resultado: '7' },
+                    { op: '5. 6 * 8', resultado: '48' }
+                ],
+                layout: [
+                    [1, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 2, 2, 0, 0, 0, 0],
+                    [3, 3, 3, 0, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 4, 0, 0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [5, 5, 0, 0, 0, 0, 0, 0, 0, 0]
+                ],
+                gridSize: [6, 10],
+                digitosDisponiveis: '0124789' // Dígitos usados nas respostas (81, 10, 121, 7, 48)
+            },
+            // Fase 4: Introdução à Divisão com Decimal (usando o ponto como separador)
+            {
+                operacoes: [
+                    { op: '1. 1 / 2', resultado: '0.5' },
+                    { op: '2. 10 * 10', resultado: '100' },
+                    { op: '3. 15 / 3', resultado: '5' },
+                    { op: '4. 20 * 5', resultado: '100' },
+                    { op: '5. 5 - 1.5', resultado: '3.5' },
+                    { op: '6. 10 / 4', resultado: '2.5' }
+                ],
+                layout: [
+                    [1, 1, 1, 0, 0, 0, 0, 0, 0, 0], /* 0.5 */
+                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    [2, 2, 2, 0, 0, 0, 0, 0, 0, 0], /* 100 */
+                    [0, 0, 0, 3, 0, 0, 0, 0, 0, 0], /* 5 */
+                    [4, 4, 4, 0, 0, 0, 0, 0, 0, 0], /* 100 */
+                    [0, 0, 0, 0, 5, 5, 5, 0, 0, 0], /* 3.5 */
+                    [6, 6, 6, 0, 0, 0, 0, 0, 0, 0] /* 2.5 */
+                ],
+                gridSize: [7, 10],
+                digitosDisponiveis: '012345. ' // Dígitos usados nas respostas (0.5, 100, 5, 3.5, 2.5) + Ponto Decimal
+            },
+            
+            // Fases 5 a 20 como placeholders (operações mistas e mais complexas)
+            ...Array.from({ length: 16 }, (_, i) => ({
+                operacoes: [
+                    { op: `1. Op. Fase ${i + 5}`, resultado: `${i + 1}0${i + 1}` }, // 101, 202, etc.
+                    { op: `2. Outra Op.`, resultado: `${(i + 2) * 2}` } // 4, 6, 8, etc.
+                ],
+                layout: Array.from({ length: 5 + i }, () => Array(10).fill(0)), // Layout simplificado
+                gridSize: [5 + i, 10],
+                digitosDisponiveis: '0123456789.'
+            }))
+        ];
+
+        // --- FUNÇÕES DE LÓGICA DO JOGO ---
+
+        function loadPhase(index) {
+            // Verifica se o jogo acabou
+            if (index < 0 || index >= phases.length) {
+                document.getElementById('main').innerHTML = '<h2>🎉 Fim do Jogo! Parabéns, Mestre da Matemática! 🎉</h2>';
+                return;
+            }
+
+            currentPhase = index;
+            acertos = 0;
+            const phase = phases[currentPhase];
+
+            // 1. Atualizar Título
+            document.getElementById('tituloFase').textContent = `Termos Cruzados - Fase ${currentPhase + 1}`;
+
+            // 2. Carregar Operações (Pistas)
+            const hintsDiv = document.getElementById('hints');
+            hintsDiv.innerHTML = phase.operacoes.map(p => `<div>${p.op} = ? (Resultado com **${p.resultado.length}** dígitos/caracteres)</div>`).join('');
+
+            // 3. Montar Tabuleiro (Crossword)
+            const crosswordDiv = document.getElementById('crossword');
+            crosswordDiv.innerHTML = '';
+            // Define o número de colunas do grid dinamicamente
+            crosswordDiv.style.gridTemplateColumns = `repeat(${phase.gridSize[1]}, 40px)`;
+            
+            let cellIndex = 1; // Usado para garantir que cada célula tenha um identificador único
+            for (let r = 0; r < phase.layout.length; r++) {
+                for (let c = 0; c < phase.layout[r].length; c++) {
+                    const cell = document.createElement('div');
+                    const wordIndex = phase.layout[r][c]; // 0: vazio, 1-N: índice da operação
+
+                    if (wordIndex > 0) {
+                        cell.classList.add('cell');
+                        cell.dataset.pos = cellIndex++;
+                        cell.dataset.word = wordIndex;
+                        cell.dataset.letter = ''; // Começa vazio, sem Placeholder
+                        cell.textContent = '';
+                    } else {
+                        cell.classList.add('empty-cell');
+                    }
+                    crosswordDiv.appendChild(cell);
+                }
+            }
+            
+            // 4. Carregar Painel de Dígitos
+            const panelDiv = document.getElementById('panel');
+            panelDiv.innerHTML = '';
+            // Cria um array de dígitos (e o ponto/vírgula) a partir da string e os embaralha
+            const shuffledDigits = phase.digitosDisponiveis.replace('.', ',').split('').sort(() => 0.5 - Math.random());
+            
+            shuffledDigits.forEach(digitChar => {
+                const digit = document.createElement('div');
+                digit.classList.add('digit');
+                digit.textContent = digitChar;
+                digit.draggable = true;
+                panelDiv.appendChild(digit);
+            });
+
+            // 5. Reinicializar Resultados e Listeners
+            document.getElementById('result').textContent = '';
+            document.getElementById('estatisticas').textContent = '';
+            setupDragAndDrop();
+        }
+
+        function setupDragAndDrop() {
+            const digits = document.querySelectorAll('.digit');
+            const cells = document.querySelectorAll('.cell');
+
+            digits.forEach(digit => {
+                digit.addEventListener('dragstart', () => {
+                    draggedDigit = digit.textContent;
+                });
+            });
+
+            cells.forEach(cell => {
+                cell.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    cell.classList.add('over');
+                });
+
+                cell.addEventListener('dragleave', () => {
+                    cell.classList.remove('over');
+                });
+
+                cell.addEventListener('drop', () => {
+                    if (draggedDigit) {
+                        // Substitui a vírgula do painel por ponto no campo (para verificação matemática)
+                        cell.textContent = draggedDigit === ',' ? '.' : draggedDigit;
+                    }
+                    cell.classList.remove('over');
+                    draggedDigit = null;
+                });
+            });
+        }
+
+        function verificar() {
+            const phase = phases[currentPhase];
+            let operacoesCorretas = 0;
+            const respostas = {};
+            const cells = document.querySelectorAll('.cell');
+
+            // 1. Coletar respostas por Operação
+            cells.forEach(cell => {
+                const wordIndex = cell.dataset.word;
+                if (wordIndex) {
+                    if (!respostas[wordIndex]) {
+                        respostas[wordIndex] = '';
+                    }
+                    // Adiciona o conteúdo da célula à resposta, tratando ponto/vírgula
+                    respostas[wordIndex] += cell.textContent.trim().toUpperCase();
+                }
+            });
+
+            // 2. Comparar com Gabarito
+            phase.operacoes.forEach((item, index) => {
+                const wordIndex = index + 1;
+                // Compara a string de resposta do usuário (respostas[wordIndex])
+                // com a string de resultado correta (item.resultado)
+                // O trim() remove espaços extras
+                if (respostas[wordIndex] === item.resultado) {
+                    operacoesCorretas++;
+                }
+            });
+
+            acertos = operacoesCorretas;
+            const resultDiv = document.getElementById('result');
+            resultDiv.classList.remove('success', 'error');
+
+            if (acertos === phase.operacoes.length) {
+                resultDiv.textContent = '✅ Todas as operações estão corretas! Você é um gênio da matemática!';
+                resultDiv.classList.add('success');
+            } else {
+                resultDiv.textContent = `❌ ${acertos} de ${phase.operacoes.length} operações corretas. Revise seus cálculos!`;
+                resultDiv.classList.add('error');
+            }
+        }
+
+        function limpar() {
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.textContent = ''; // Limpa o conteúdo (o dígito inserido)
+            });
+            document.getElementById('result').textContent = '';
+            document.getElementById('estatisticas').textContent = '';
+        }
+
+        function proximaRodada() {
+            const phase = phases[currentPhase];
+            const estatisticas = document.getElementById('estatisticas');
+            const porcentagem = ((acertos / phase.operacoes.length) * 100).toFixed(2);
+            estatisticas.textContent = `Acertos na fase atual: ${acertos} de ${phase.operacoes.length} operações (${porcentagem}%)`;
+
+            // Só avança se acertar todas
+            if (acertos === phase.operacoes.length) {
+                loadPhase(currentPhase + 1);
+            } else {
+                alert('Você precisa acertar todas as operações para passar para a próxima fase!');
+            }
+        }
+
+        // Iniciar o jogo na primeira fase
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPhase(0);
+        });
+    </script>
+</body>
+</html>
